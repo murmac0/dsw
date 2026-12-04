@@ -1,1 +1,1 @@
-npm run typecheck && npm run lint && npm run smoke
+pnpm typecheck && pnpm lint && pnpm smoke

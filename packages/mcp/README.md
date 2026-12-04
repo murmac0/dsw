@@ -15,13 +15,16 @@ opened in this repo (approve it once when prompted). Any other client:
 
 Needs Node ≥ 22.18 (built-in TypeScript type stripping; this repo pins 24).
 
-**In other repos** (app teams): install the published package, or the
-`dsw` Claude Code plugin (`plugins/dsw`), which runs it with
-`npx --package=@dsw/mcp dsw-mcp`. Build and check the package:
+**In other repos** (app teams): the package isn't on a registry. Build
+it with the others from this repo (`pnpm create-app <dir>` or
+`pnpm pack-dsw <app>/vendor/dsw`), then register `npx --no dsw-mcp` in the
+app, or install the `dsw` Claude Code plugin (`plugins/dsw`), which does
+the same. `--no` makes npx use the installed copy and never download one.
+To build and check just this package:
 
 ```bash
 pnpm --filter @dsw/mcp build   # dist/: bundled server + data
-cd packages/mcp && pnpm pack   # the tarball a registry would get
+cd packages/mcp && pnpm pack   # the tarball an app installs
 ```
 `.mcp.json` also registers Storybook's MCP server (`localhost:6006/mcp`, while
 `pnpm storybook` runs) for story previews; this server covers what Storybook

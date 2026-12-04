@@ -16,7 +16,9 @@
     "typecheck": "turbo run typecheck",
     "storybook": "turbo run storybook",
     "format": "prettier --write .",
-    "test:consumer": "node tests/consumer/run.mts"
+    "test:consumer": "node tests/consumer/run.mts",
+    "create-app": "node scripts/create-app.mts",
+    "pack-dsw": "node scripts/pack-dsw.mts"
   },
   "devDependencies": {
     "@rolldown/binding-darwin-arm64": "1.2.18",

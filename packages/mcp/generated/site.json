@@ -104,8 +104,8 @@
     "alwaysOn": [
       {
         "file": "AGENTS.md",
-        "words": 1033,
-        "tokens": 1814
+        "words": 1053,
+        "tokens": 1851
       },
       {
         "file": "CLAUDE.md",
@@ -146,8 +146,8 @@
     "starter": [
       {
         "file": "templates/starter/AGENTS.md",
-        "words": 280,
-        "tokens": 425
+        "words": 282,
+        "tokens": 433
       },
       {
         "file": "templates/starter/CLAUDE.md",
