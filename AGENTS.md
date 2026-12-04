@@ -40,6 +40,7 @@ pnpm storybook                             # Storybook on :6006
 pnpm --filter @dsw/tokens export           # regenerate packages/tokens/generated
 pnpm --filter @dsw/ui manifest             # regenerate packages/ui/generated
 pnpm test:consumer                         # pack every @dsw package, install templates/starter from the packs, run its checks
+pnpm create-app <dir>                      # new app outside the repo from templates/starter, with the packages vendored (they aren't on a registry)
 pnpm --filter @dsw/mcp site-data           # regenerate the docs site's AI and lint data (after editing agent files or MCP tools)
 ```
 

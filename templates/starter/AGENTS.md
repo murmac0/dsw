@@ -6,7 +6,7 @@ coding agent; Claude Code reads it through `CLAUDE.md`.
 ## Ask the dsw MCP server before guessing
 
 `@dsw/mcp` is a dev dependency: point your agent's MCP config at
-`npx dsw-mcp` (stdio). It answers from the installed release, so it
+`npx --no dsw-mcp` (stdio; `--no` stops npx downloading anything). It answers from the installed release, so it
 matches the components you actually have.
 
 - `suggest_component`: "what do I use for a modal / status pill / toast?" It also says when the system has nothing yet.
@@ -25,8 +25,8 @@ matches the components you actually have.
 ## Before finishing
 
 ```bash
-npm run typecheck && npm run lint && npm run smoke
+pnpm typecheck && pnpm lint && pnpm smoke
 ```
 
-`npm run smoke` runs axe in all 3 brands × light/dark. Lint uses
+`pnpm smoke` runs axe in all 3 brands × light/dark. Lint uses
 `@dsw/eslint-plugin`, the same rules the design-system team's CI uses.

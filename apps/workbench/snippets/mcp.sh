@@ -1,1 +1,1 @@
-npx dsw-mcp
+npx --no dsw-mcp
