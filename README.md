@@ -1,6 +1,6 @@
 # Design System Workbench
 
-A production-quality design system: accessible React components, a
+A design system: accessible React components, a
 three-tier design token system (primitive → semantic → component) with
 three brands in light and dark, an interactive documentation/playground
 app, and tooling for the teams and AI agents that consume it: ESLint
