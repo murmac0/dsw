@@ -11,25 +11,33 @@ design system:
 
 ## Start
 
-Copy this folder, then:
+The `@dsw` packages aren't on a registry, so they're built from a clone of
+the design-system repo and vendored into the app. From that clone (Node 24,
+pnpm):
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm create-app ../my-app
+cd ../my-app && pnpm dev
 ```
+
+`create-app` copies this folder, packs every `@dsw` package into
+`vendor/dsw`, points the dependencies and `pnpm-workspace.yaml` overrides
+at those tarballs, and installs. Commit `vendor/dsw` with your app. To
+update it, run `pnpm pack-dsw ../my-app/vendor/dsw` in the clone.
 
 Before a pull request:
 
 ```bash
-npm run typecheck && npm run lint && npm run smoke
+pnpm typecheck && pnpm lint && pnpm smoke
 ```
 
-`npx playwright install chromium` once, for the smoke test.
+`pnpm exec playwright install chromium` once, for the smoke test.
 
 ## In the design-system repo
 
 This folder is a workspace package, so it's typechecked and linted with
-everything else. `pnpm test:consumer` packs every `@dsw/*` package, installs
-this starter from those packs outside the workspace, and runs its checks,
+everything else. `pnpm test:consumer` creates an app from it exactly as `pnpm create-app`
+does, outside the workspace, and runs its checks,
 the MCP server, the codemod and the lint rules: the proof that an app team
 can actually use a release.

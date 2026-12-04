@@ -4,8 +4,9 @@
  *   pnpm test:consumer                # everything
  *   pnpm test:consumer --skip-smoke   # without the browser test
  *
- * 1. Builds and packs every @dsw/* package as it would be published.
- * 2. Copies templates/starter outside the workspace and installs it from
+ * 1–2. Creates the app the way `pnpm create-app` does (scripts/packs.mts):
+ *    builds and packs every @dsw/* package as it would be published,
+ *    copies templates/starter outside the workspace and installs it from
  *    those packs only (no workspace links, no source files).
  * 3. Runs the starter's typecheck, lint, build and Playwright smoke test.
  * 4. Talks to the packed MCP server over stdio.
@@ -14,7 +15,7 @@
  *
  * Set CONSUMER_DIR to choose the scratch folder (default: the OS temp dir).
  */
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -23,42 +24,30 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { join } from "node:path";
+import {
+  VENDOR_DIR,
+  assertOutsideRepo,
+  buildPacks,
+  copyStarter,
+  installApp,
+  linkPacks,
+  run,
+} from "../../scripts/packs.mts";
 
-const repo = resolve(import.meta.dirname, "../..");
 const fixtures = join(import.meta.dirname, "fixtures");
 const skipSmoke = process.argv.includes("--skip-smoke");
 
 const base = process.env.CONSUMER_DIR ?? tmpdir();
 mkdirSync(base, { recursive: true });
 const work = mkdtempSync(join(base, "dsw-consumer-"));
-if (resolve(work).startsWith(repo + "/")) {
-  throw new Error(`CONSUMER_DIR must be outside the repo: ${work}`);
-}
-const packs = join(work, "packs");
+assertOutsideRepo(work);
 const app = join(work, "app");
-
-const PACKAGES = ["@dsw/tokens", "@dsw/ui", "@dsw/eslint-plugin", "@dsw/mcp"];
+const packs = join(app, VENDOR_DIR);
 
 const results: Array<{ step: string; ok: boolean; detail?: string }> = [];
-
-function run(
-  cmd: string,
-  args: string[],
-  cwd: string,
-  env: NodeJS.ProcessEnv = {},
-): string {
-  return execFileSync(cmd, args, {
-    cwd,
-    env: { ...process.env, ...env },
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: 64 * 1024 * 1024,
-  });
-}
 
 function step(name: string, fn: () => string | void | Promise<string | void>) {
   return async () => {
@@ -86,104 +75,16 @@ function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-// ── 1. Pack ─────────────────────────────────────────────────────────────
+// ── 1–2. Create the app, exactly as `pnpm create-app` does ───────────────
 
-const pack = step("Build and pack the @dsw packages", () => {
-  run(
-    "pnpm",
-    [
-      "--filter",
-      "@dsw/tokens",
-      "--filter",
-      "@dsw/ui",
-      "--filter",
-      "@dsw/mcp",
-      "build",
-    ],
-    repo,
-  );
-  mkdirSync(packs);
-  for (const name of PACKAGES) {
-    run("pnpm", ["--filter", name, "pack", "--pack-destination", packs], repo);
-  }
-  const files = readdirSync(packs);
-  assert(
-    files.length === PACKAGES.length,
-    `expected ${PACKAGES.length} packs, got ${files.join(", ")}`,
-  );
-  // A pack must contain built JS, not workspace source.
-  for (const file of files) {
-    const listing = run("tar", ["-tzf", join(packs, file)], packs);
-    assert(
-      !/package\/src\/.*\.tsx?$/m.test(listing),
-      `${file} ships TypeScript source`,
-    );
-  }
-  return files.join(", ");
+const pack = step("Copy the starter, build and pack the @dsw packages", () => {
+  copyStarter(app);
+  return buildPacks(packs).join(", ");
 });
 
-// ── 2. Install the starter from the packs ────────────────────────────────
-
-const packFor = (name: string) => {
-  const prefix = name.replace("@", "").replace("/", "-") + "-";
-  const file = readdirSync(packs).find(
-    (f) => f.startsWith(prefix) && /^\d/.test(f.slice(prefix.length)),
-  );
-  assert(file, `no pack for ${name}`);
-  return `file:${join(packs, file)}`;
-};
-
 const install = step("Install the starter outside the workspace", () => {
-  const tracked = run(
-    "git",
-    [
-      "ls-files",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "templates/starter",
-    ],
-    repo,
-  )
-    .trim()
-    .split("\n");
-  for (const file of tracked) {
-    const to = join(app, relative("templates/starter", file));
-    mkdirSync(resolve(to, ".."), { recursive: true });
-    cpSync(join(repo, file), to);
-  }
-  const pkgPath = join(app, "package.json");
-  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-  const overrides: Record<string, string> = {};
-  for (const field of ["dependencies", "devDependencies"]) {
-    for (const [dep, spec] of Object.entries<string>(pkg[field] ?? {})) {
-      if (spec.startsWith("workspace:"))
-        pkg[field][dep] = overrides[dep] = packFor(dep);
-    }
-  }
-  writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
-  // A standalone project's pnpm settings. The overrides point nested
-  // dependencies (@dsw/ui → @dsw/tokens@0.1.0) at the packs too, since
-  // they aren't on a registry; esbuild may run its install script.
-  const yaml = [
-    "allowBuilds:",
-    "  esbuild: true",
-    "overrides:",
-    ...Object.entries(overrides).map(([dep, spec]) => `  "${dep}": "${spec}"`),
-  ];
-  writeFileSync(join(app, "pnpm-workspace.yaml"), yaml.join("\n") + "\n");
-  run(
-    "pnpm",
-    ["install", "--prefer-offline", "--config.confirmModulesPurge=false"],
-    app,
-  );
-  const ui = JSON.parse(
-    readFileSync(join(app, "node_modules/@dsw/ui/package.json"), "utf8"),
-  );
-  assert(
-    ui.exports["."].default === "./dist/index.js",
-    "installed @dsw/ui doesn't point at dist",
-  );
+  linkPacks(app, packs);
+  installApp(app);
   return `installed into ${app}`;
 });
 

@@ -21,6 +21,11 @@ export function AiReadyPage() {
         same rules agents check with run in CI:{" "}
         <Link href={href("/lint")}>lint rules and codemod</Link>.
       </Text>
+      <Text>
+        Not measured yet: whether agents build better UI with this context
+        than without it. That comparison is the next piece of work, and this
+        page will show no numbers for it until it has been run.
+      </Text>
       <WhatAgentsRead />
       <AskTheServer />
     </Stack>

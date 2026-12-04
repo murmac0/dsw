@@ -20,7 +20,11 @@ export function GetStartedPage() {
       >
         <Stack gap="md">
           <Text>
-            Copy <FileLink path="templates/starter" />, then:
+            The @dsw packages aren&apos;t on a registry, so you build them from
+            a clone of this repo (Node 24 and pnpm). <Text as="code" mono>create-app</Text>{" "}
+            copies <FileLink path="templates/starter" />, packs every package
+            into the new app&apos;s <Text as="code" mono>vendor/dsw</Text> folder and installs
+            it. CI runs the same steps on every push.
           </Text>
           <CodeBlock {...startSh} />
           <Text>Before a pull request:</Text>
@@ -31,7 +35,7 @@ export function GetStartedPage() {
       <DocSection
         id="start-existing"
         title="Add it to an existing app"
-        intro="Four steps. The packages ship StyleX source, which your build compiles with your own code."
+        intro="Four steps. The packages ship StyleX files, which your build compiles with your own code. They aren't on a registry, so step 1 builds them from a clone of this repo."
       >
         <Grid as="ol" columns={2} gap="lg">
           <Card as="li" title="1. Install" titleLevel={3}>
@@ -60,7 +64,8 @@ export function GetStartedPage() {
               <Text size="sm">
                 Copy the starter&apos;s <FileLink path="templates/starter/AGENTS.md" label="AGENTS.md" />{" "}
                 into your repo. Cursor, Copilot and Codex read it directly. Then
-                register the MCP server:
+                register the MCP server installed in your app (<Text as="code" mono size="sm">--no</Text>{" "}
+                stops npx downloading anything):
               </Text>
               <CodeBlock {...mcpSh} />
             </Stack>
@@ -69,7 +74,8 @@ export function GetStartedPage() {
             <Stack gap="sm">
               <Text size="sm">
                 Install the plugin: it adds the MCP server and the build-screen,
-                review-ui and migrate-to-dsw skills.
+                review-ui and migrate-to-dsw skills. The server runs from your
+                app&apos;s own <Text as="code" mono size="sm">@dsw/mcp</Text>, so install the packages first.
               </Text>
               <CodeBlock
                 title="Claude Code"

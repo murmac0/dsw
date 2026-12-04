@@ -15,19 +15,18 @@ billing page", "review this PR's UI").
 
 ## Install
 
-In Claude Code, from your app repo:
+The plugin starts the server with `npx --no dsw-mcp`, which runs the
+`@dsw/mcp` installed in your app and never downloads anything. The `@dsw`
+packages aren't on a registry, so install them first from a clone of the
+design-system repo: `pnpm create-app ../my-app` for a new app, or
+`pnpm pack-dsw <your-app>/vendor/dsw` for an existing one (it prints the
+install commands). Apps made with `create-app` already enable the plugin.
+
+Then, in Claude Code, from your app repo:
 
 ```
-/plugin marketplace add <this repository's git URL>
+/plugin marketplace add https://github.com/murmac0/dsw
 /plugin install dsw@dsw
-```
-
-The plugin starts the server with `npx --package=@dsw/mcp dsw-mcp`, so it
-needs `@dsw/mcp` from your registry. It uses your installed copy if
-you've added it as a dev dependency, which also pins the version:
-
-```bash
-npm install -D @dsw/mcp @dsw/eslint-plugin
 ```
 
 ## Lint and codemod for the same rules

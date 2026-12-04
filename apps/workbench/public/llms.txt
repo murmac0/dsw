@@ -2,7 +2,7 @@
 
 > A themeable React design system (React 19, StyleX, React Aria) with three-tier tokens, three brands in light and dark, WCAG 2.2 AA audits, and tooling for coding agents: an MCP server, Claude Code skills and ESLint rules. This file indexes what an agent needs; point your agent at it.
 
-For live answers while coding, install `@dsw/mcp` and run `npx dsw-mcp` (stdio): it answers from the release you have installed. Apps should start from the starter template.
+The packages aren't on a registry: apps are created from a clone of the repo with `pnpm create-app <dir>`, which vendors them. For live answers while coding, run `npx --no dsw-mcp` (stdio) in such an app: it answers from the release installed there.
 
 ## Agent instructions
 

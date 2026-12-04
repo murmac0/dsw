@@ -1,6 +1,6 @@
 # Design System Workbench
 
-A production-quality design system: accessible React components, a
+A design system: accessible React components, a
 three-tier design token system (primitive → semantic → component) with
 three brands in light and dark, an interactive documentation/playground
 app, and tooling for the teams and AI agents that consume it: ESLint
@@ -58,6 +58,19 @@ pnpm test
 pnpm --filter @dsw/workbench test:e2e
 ```
 
+## Using it in another app
+
+The `@dsw` packages aren't published to a registry. Build them from this
+clone and vendor them into an app:
+
+```bash
+pnpm create-app ../my-app            # new app from templates/starter
+pnpm pack-dsw ../your-app/vendor/dsw  # existing app: prints the install steps
+```
+
+`pnpm test:consumer` (and CI) runs the same steps as `create-app` and
+checks the result.
+
 ## Packages
 
 | Package                                              | What it is                                                                                                                                                                                                                                                |
@@ -65,7 +78,7 @@ pnpm --filter @dsw/workbench test:e2e
 | [`apps/workbench`](./apps/workbench)                 | Docs site: overview, get started, foundations, a page per component, patterns, AI agents and lint rules                                                                                                                                                  |
 | [`packages/ui`](./packages/ui)                       | Accessible React components. Layout: Container, Stack, Inline, Grid. Type: Heading, Text. Controls: Button, Link, TextField, Select, Checkbox, CheckboxGroup, Switch, RadioGroup, Fieldset. Content: Card, Badge, Alert, Tabs, Dialog, CodeBlock. App: ThemeProvider |
 | [`packages/tokens`](./packages/tokens)               | Three-tier tokens (primitive → semantic → component), three brands (Iris, Volt, Bloom) × light/dark, fonts, contrast audit; no React dependency                                                                                                           |
-| [`packages/mcp`](./packages/mcp)                     | MCP server for coding agents: components, tokens per brand × mode, contrast, linting, component suggestions. Publishable as a bundled `dsw-mcp` bin                                                                                                       |
+| [`packages/mcp`](./packages/mcp)                     | MCP server for coding agents: components, tokens per brand × mode, contrast, linting, component suggestions. Bundled as a `dsw-mcp` bin for apps (built here, not on a registry)                                                                                                       |
 | [`packages/eslint-plugin`](./packages/eslint-plugin) | Lint rules for apps on @dsw/ui (tokens, DS components, layout primitives) and the `dsw-migrate` codemod                                                                                                                                                   |
 | [`packages/eslint-config`](./packages/eslint-config) | This repo's shared flat ESLint config                                                                                                                                                                                                                     |
 | [`templates/starter`](./templates/starter)           | Starter app for teams: ThemeProvider, lint, Claude Code plugin and a smoke test. `pnpm test:consumer` installs it from packed releases and runs every check                                                                                               |

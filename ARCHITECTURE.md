@@ -7,34 +7,39 @@ why they were made, and the trade-offs accepted. It is written for whoever
 ## Monorepo shape
 
 ```
-apps/workbench        interactive docs site + playground (consumer-facing)
-packages/ui            accessible React components
+apps/workbench          docs site, Storybook config and the Playwright E2E suite
 packages/tokens         design tokens + themes (no React dependency)
-packages/eslint-config  shared flat ESLint config
+packages/ui             accessible React components
+packages/eslint-plugin  design-system lint rules and the dsw-migrate codemod
+packages/mcp            MCP server over the generated token and component data
+packages/eslint-config  this repo's shared flat ESLint config
+templates/starter       the app teams' starter (a workspace package)
+plugins/dsw             Claude Code plugin: the MCP server plus skills
+tests/consumer          packs every package and tests it in the starter
+scripts                 create-app / pack-dsw, shared with the consumer test
 ```
 
 Dependency direction is strictly `tokens → ui → workbench`. `tokens` has zero
 React dependency so it could theoretically be consumed by a non-React
 renderer later. `ui` depends only on `tokens`, never on `workbench`.
-`eslint-config` is a leaf every package depends on.
+`eslint-plugin` depends on neither; `mcp` reads the generated data from
+`tokens` and `ui` and runs `eslint-plugin`'s rules.
 
-`ui` and `tokens` export their TypeScript **source** directly
+Inside the workspace, `ui` and `tokens` export their TypeScript **source**
 (`"main": "./src/index.ts"`), not a built `dist/`. Vite/Vitest transpile
 workspace packages on the fly, so there is no build step to keep in sync
-during development, and no stale-dist class of bugs. The trade-off: these
-packages aren't set up to be published to npm as-is — that would need an
-actual build (e.g. `tsup`) added when/if that's ever needed. Out of scope for
-a workbench whose only consumer is itself.
+during development, and no stale-dist class of bugs. Apps get built
+packages instead: `publishConfig` swaps the entry points to `dist/` when a
+package is packed (see "For app teams" below). Nothing is on a registry;
+apps install the packed tarballs.
 
 ## Styling: StyleX
 
-Chosen over Vanilla Extract (which the author uses at work — deliberately
-picking something else for this portfolio piece, discussed with the author
-rather than assumed) and over Tailwind. StyleX is the zero-runtime,
-RSC-compatible successor pattern to styled-components-style CSS-in-JS
-(see Linear's 2026 migration write-up), compiles to atomic, collision-free
-CSS, and its `defineVars`/`createTheme` pair maps directly onto a tiered
-token system (see below) — themes are typed objects, not string overrides.
+Chosen over Vanilla Extract and Tailwind. StyleX does its work at build
+time (no runtime style injection, so it suits server components), compiles
+to atomic, collision-free CSS, and its `defineVars`/`createTheme` pair maps
+directly onto a tiered token system (see below): themes are typed objects,
+not string overrides.
 
 **Rules the compiler enforces that aren't obvious from the docs alone:**
 
@@ -124,7 +129,7 @@ states are exempt under WCAG and not listed.
 The Foundations page resolves each pair through a probe element, so it
 measures what the browser actually paints after aliasing and theme
 overrides, and shows a live table that re-measures on theme switch.
-`e2e/contrast.spec.ts` runs it in both themes and fails on any miss or on
+`e2e/contrast.spec.ts` runs it in all six brand × mode themes and fails on any miss or on
 any token that doesn't resolve. Adding a component means adding its pairs.
 I checked the guard fails for the right reason: breaking one dark token
 fails eight named component pairs.
@@ -205,8 +210,8 @@ toolbar pickers.
 
 ### Needs a human design review
 
-These choices were made to a staff-level bar and verified for contrast,
-but haven't been signed off by a design lead. Worth a review:
+These choices are verified for contrast but haven't been reviewed by a
+designer. Worth a review:
 
 - The hue choices, and the Volt and Bloom brand concepts.
 - Neutral tint strength. `ink50` canvas is noticeably lavender.
@@ -223,7 +228,7 @@ but haven't been signed off by a design lead. Worth a review:
 | `brand`                                                               | `iris`, `coral`, `mint`, `amber`                                                               | Decorative only, never text         |
 | component groups                                                      | `buttonTokens`, `fieldTokens`, `selectionTokens`, `switchTokens`, `menuTokens`, `dialogTokens` | Alias semantic; themed where needed |
 | `space`                                                               | `xxs`…`xxl`, `gutter`                                                                          | 4px scale; `gutter` is responsive   |
-| `size`                                                                | `controlSm/Md/Lg`, `indicator`, `dialogMd`, `contentMax`                                       | Control sizes grow on touch         |
+| `size`                                                                | `controlSm/Md/Lg`, `indicator`, `dialogMd`, `contentMax`                                       | Same on every device                |
 | `radius`                                                              | `sm`…`full`                                                                                    |                                     |
 | `borderWidth`, `focus`                                                | `thin`, `thick`; `focus.width/offset`                                                          | One focus ring everywhere           |
 | `fontSize`, `fontWeight`, `lineHeight`, `letterSpacing`, `fontFamily` | `display1`, `semibold`, `tight`, `display`                                                     |                                     |
@@ -246,9 +251,9 @@ durations, colours, and numeric weights / line heights / z-indexes /
 opacities inside `stylex.create()` and `stylex.keyframes()`. Percentages,
 full-viewport units, `0` and keywords pass, since they're layout mechanics.
 A genuine one-off takes `// token-exempt: <reason>` on the same line or the
-line above. There are six in the codebase (the visually-hidden technique,
-spinner drawing, keyframe offsets, a press micro-interaction), so
-`grep token-exempt` is the full list of exceptions.
+line above (for example the visually-hidden technique, spinner drawing,
+keyframe offsets and a press micro-interaction), so `grep token-exempt` is
+the full list of exceptions, each with its reason.
 
 ## Component pattern: React Aria Components + StyleX
 
@@ -362,8 +367,8 @@ re-renders with the new value.
 ### Themes live on `<html>`, not a wrapper
 
 `Dialog` and `Select`'s popover are portaled to `document.body` by React
-Aria. A theme class on a wrapper `<div>` never reaches them, so the
-workbench's `ThemeProvider` applies the `createTheme()` class to
+Aria. A theme class on a wrapper `<div>` never reaches them, so
+`ThemeProvider` (in `@dsw/ui`) applies the `createTheme()` class to
 `document.documentElement`. Covered by an E2E test that opens a dialog in
 dark mode and checks its surface colour.
 
@@ -415,7 +420,7 @@ override per group per theme, or it fails). It writes:
   `$extensions`.
 
 Static analysis can drift from what the compiler emits, so
-`e2e/token-export.spec.ts` checks all 208 tokens × 6 themes against the
+`e2e/token-export.spec.ts` checks every token in all 6 themes against the
 browser's computed custom properties. It loads the app with `?token-probe`,
 which lazy-loads a fixture that never enters the app bundle. Values are
 compared through the browser's CSS parser, because StyleX minifies
@@ -458,8 +463,8 @@ of rules:
 
   `configs.library` is the token rules alone, for @dsw/ui itself, since it's built from native elements and React Aria.
 
-- **`dsw-migrate` (in the plugin package).** A codemod built on `prefer-ds-components` in fix mode. It only rewrites conversions that keep behaviour identical, for example `onClick={() => …}` → `onPress`, `target="_blank"` → `isExternal`, and `<h2>` → `<Heading level={2}>`, and adds the imports. Anything that needs a decision (custom classes, handlers that read the DOM event, inputs needing labels) is listed with file and line instead. The fixes run through ESLint, so they're tested with RuleTester like any rule.
-- **`plugins/dsw`, a Claude Code plugin.** It bundles the MCP server with `build-screen`, `review-ui` and `migrate-to-dsw` skills. Teams install it from this repo's marketplace (`.claude-plugin/marketplace.json`).
+- **`dsw-migrate` (in `@dsw/eslint-plugin`).** A codemod built on `prefer-ds-components` in fix mode. It only rewrites conversions that keep behaviour identical, for example `onClick={() => …}` → `onPress`, `target="_blank"` → `isExternal`, and `<h2>` → `<Heading level={2}>`, and adds the imports. Anything that needs a decision (custom classes, handlers that read the DOM event, inputs needing labels) is listed with file and line instead. The fixes run through ESLint, so they're tested with RuleTester like any rule.
+- **`plugins/dsw`, a Claude Code plugin.** It registers the MCP server and adds `build-screen`, `review-ui` and `migrate-to-dsw` skills. Teams install it from this repo's marketplace (`.claude-plugin/marketplace.json`). It starts the server with `npx --no dsw-mcp`: the copy installed in the app, never a download. Nothing is on a registry, so an `npx` that may fetch would run whatever someone else publishes under that name.
 - **Publishing the server.** `@dsw/mcp` can't run from `.ts` source once installed, because Node won't strip types inside `node_modules`. `scripts/build.ts` bundles it with esbuild:
   - workspace code (the ESLint plugin, the colour maths) is inlined
   - the SDK, zod and ESLint stay as dependencies
@@ -495,6 +500,12 @@ needed about 100 lines of copied StyleX code (hence `ThemeProvider` in
 elsewhere in the workspace.
 
 The packages stay `private: true` until there's a registry to publish to.
+Until then, `pnpm create-app <dir>` and `pnpm pack-dsw <dir>` give apps the
+same tarballs. Both, and the consumer test, use one implementation
+(`scripts/packs.mts`), so CI tests exactly what a reader runs. Apps
+reference the packs with `file:` specs plus pnpm `overrides`, because
+`@dsw/ui`'s dependency on `@dsw/tokens@0.1.0` would otherwise be looked
+up on the public registry.
 
 ## AI-ready: how agents use the system
 
@@ -533,11 +544,10 @@ token export and the server; `pnpm test` runs it.
 **The website shows real output, not claims.** `packages/mcp/scripts/site-data.ts`
 asks the real server real questions, measures the agent files and runs
 the check above. The workbench's Overview and AI agents pages render that, and `pnpm test`
-fails if it's out of date. The page also scores the system against an
-outside checklist, gaps included: there's no Figma Code Connect yet, and
-no benchmark of agent output with and without the MCP server. That
-benchmark is the next step, because a machine interface is only worth
-what it measurably changes, and no numbers are shown until they're measured.
+fails if it's out of date. There's no benchmark yet of agent output with
+and without this context, and the AI agents page says so. That benchmark
+is the next step, because a machine interface is only worth what it
+measurably changes, and no numbers are shown until they're measured.
 
 **Accessibility that axe can't see.** Studies of generated UI find about
 two accessibility problems per screen that pass axe: generic button
