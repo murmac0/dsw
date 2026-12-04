@@ -79,9 +79,9 @@ function Hero() {
       </Heading>
       <Text size="lg" tone="muted">
         Themeable tokens, accessible React components, lint rules that keep
-        code on-system, and an MCP server and agent instructions so that
-        Claude Code, Cursor or Copilot build with it as reliably as a person
-        does. Everything on this site is generated from the repo, and the
+        code on-system, and an MCP server and agent instructions that give
+        Claude Code, Cursor or Copilot the same answers and checks a person
+        gets. Everything on this site is generated from the repo, and the
         build fails if it drifts.
       </Text>
       <Inline gap="lg">
@@ -233,7 +233,7 @@ function QualityGates() {
     <DocSection
       id="overview-checks"
       title="Checked on every push"
-      intro="CI runs these on every change. Each one was checked against the bug it guards: undo the fix and the test fails."
+      intro="CI runs these on every push and pull request."
     >
       <Grid columns={2} gap="lg">
         <Card title="Accessibility in all six themes" titleLevel={3}>
