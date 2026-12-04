@@ -13,3 +13,6 @@ test-results
 .vite
 
 *storybook.log
+
+# Editor local history (VS Code Local History extension)
+.history
