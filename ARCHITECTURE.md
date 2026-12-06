@@ -121,8 +121,8 @@ audited.
 ### Contrast is tested, not asserted
 
 `@dsw/tokens/contrast` lists every colour pairing the system ships, at the
-component-token level (~60 pairs: labels on fills, borders against
-surfaces, switch thumbs against both track states, and so on). Each pair is
+component-token level: labels on fills, borders against surfaces,
+switch thumbs against both track states, and so on. Each pair is
 tagged `text` (4.5:1, WCAG 1.4.3) or `ui` (3:1, WCAG 1.4.11). Disabled
 states are exempt under WCAG and not listed.
 
@@ -549,11 +549,10 @@ and without this context, and the AI agents page says so. That benchmark
 is the next step, because a machine interface is only worth what it
 measurably changes, and no numbers are shown until they're measured.
 
-**Accessibility that axe can't see.** Studies of generated UI find about
-two accessibility problems per screen that pass axe: generic button
-labels, vague link text, unlabelled repeats. axe runs in all 6 themes,
-and the `review-ui` skill and the starter's `AGENTS.md` cover these by
-instruction.
+**Accessibility that axe can't see.** Some problems pass axe because
+they're about meaning, not markup: generic button labels, vague link
+text, unlabelled repeats. axe runs in all 6 themes, and the `review-ui`
+skill and the starter's `AGENTS.md` cover these by instruction.
 
 ## Docs examples: the code shown is the code that runs
 
